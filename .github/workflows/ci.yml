@@ -8,14 +8,11 @@ on:
 
 jobs:
   swift-build-and-test:
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.0.app
 
       - name: Show Swift version
         run: swift --version
@@ -30,15 +27,12 @@ jobs:
         run: swift build -c release
 
   integration-test:
-    runs-on: macos-14
+    runs-on: macos-15
     needs: swift-build-and-test
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.0.app
 
       - name: Build release
         run: swift build -c release
