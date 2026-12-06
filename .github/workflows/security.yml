@@ -10,23 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  yarn-audit:
-    name: yarn audit (web)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Install deps (frozen lockfile)
-        run: yarn install --frozen-lockfile
-      - name: Audit high severity and above
-        run: yarn audit --level high --groups dependencies
-
   gitleaks:
     name: gitleaks secret scan
     runs-on: ubuntu-latest

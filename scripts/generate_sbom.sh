@@ -6,7 +6,6 @@
 #   - Swift package dependencies (declared in Package.swift; currently none)
 #   - Bundled fonts and brand icons (with their licenses)
 #   - Bundled scripts (uninstall.sh) and the enforcer binary (first-party)
-#   - The web landing page's npm tree (yarn.lock — included for completeness)
 #
 # Usage:
 #   ./scripts/generate_sbom.sh
@@ -25,9 +24,7 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 SERIAL="urn:uuid:$(uuidgen | tr '[:upper:]' '[:lower:]')"
 
 # Build the components array. Each entry has: type, name, version, purl,
-# license. Web npm deps are imported from yarn.lock at the package level
-# (no version pinning is dumped here — too noisy for the static SBOM; the
-# yarn.lock itself is the canonical source and is committed to the repo).
+# license.
 
 cat > "$OUT" <<EOF
 {
@@ -78,15 +75,6 @@ cat > "$OUT" <<EOF
     },
     {
       "type": "library",
-      "bom-ref": "pkg:generic/jetbrains-mono@2.304",
-      "name": "JetBrains Mono",
-      "version": "2.304",
-      "description": "Monospaced typeface used in the web landing page",
-      "licenses": [{ "license": { "id": "OFL-1.1" } }],
-      "externalReferences": [{ "type": "website", "url": "https://www.jetbrains.com/lp/mono/" }]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:generic/simple-icons@latest",
       "name": "simple-icons brand glyphs",
       "version": "latest",
@@ -102,7 +90,6 @@ cat > "$OUT" <<EOF
         "nullmode-binary",
         "nullmode-enforcer-binary",
         "uninstall-script",
-        "pkg:generic/jetbrains-mono@2.304",
         "pkg:generic/simple-icons@latest"
       ]
     }
