@@ -134,10 +134,6 @@ if branch protection is ever weakened. Review requirements on
 
 - Swift targets depend on `Foundation`, `SwiftUI`, `AppKit`, and
   `XCTest` only. No third-party Swift packages.
-- Web targets have a small React + Vite footprint; `yarn audit --level high`
-  gates CI (#27).
-- JetBrains Mono currently loads from Google Fonts CDN; self-hosted
-  copy tracked in #28 for fewer third-party fetches at runtime.
 - Renovate / Dependabot bumps dependencies weekly with a security label.
 
 ### Against A6 (hostile app input)

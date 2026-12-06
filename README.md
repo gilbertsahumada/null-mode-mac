@@ -4,9 +4,18 @@
 
 <h1 align="center">Null Mode</h1>
 
-<p align="center">A native macOS SwiftUI app that blocks distracting websites for a set duration.<br/>Once started, there is <b>no way to undo</b> the blocking until the timer expires — perfect for focused work sessions.</p>
+<p align="center">A native macOS app that blocks distracting websites for a set duration.<br/>Once started, there is <b>no way to undo</b> the blocking until the timer expires — perfect for focused work sessions.</p>
 
-Built with Swift 5.9+ and SwiftUI. Requires macOS 13 (Ventura) or later.
+<p align="center">
+  <a href="https://nullmode.app"><b>nullmode.app</b></a> ·
+  <a href="https://github.com/gilbertsahumada/null-mode-mac/releases/latest/download/NullMode.dmg">Download for Mac</a> ·
+  <a href="https://nullmode.app/support/">Support</a> ·
+  <a href="https://nullmode.app/privacy/">Privacy</a>
+</p>
+
+Built with Swift 5.9+ and SwiftUI. Requires macOS 13 (Ventura) or later. Signed with Developer ID and notarized by Apple.
+
+There is also a Null Mode app for iPhone that blocks apps and websites with Screen Time. See [nullmode.app](https://nullmode.app).
 
 ## Features
 
@@ -25,20 +34,16 @@ Built with Swift 5.9+ and SwiftUI. Requires macOS 13 (Ventura) or later.
 
 ### Option 1: DMG (Recommended)
 
-1. Download the latest `NullMode-X.X.X.dmg` from [Releases](https://github.com/gilbertsahumada/monk-mode/releases)
+1. [Download `NullMode.dmg`](https://github.com/gilbertsahumada/null-mode-mac/releases/latest/download/NullMode.dmg) (or pick a version from [Releases](https://github.com/gilbertsahumada/null-mode-mac/releases))
 2. (Optional) Verify integrity: `shasum -a 256 -c SHA256SUMS`
-3. Mount the DMG and drag `NullMode.app` to Applications
-4. **First launch only** — the app is ad-hoc signed (Phase 3 will swap to Developer ID + notarization). Run this once in Terminal:
-   ```bash
-   xattr -cr /Applications/NullMode.app
-   ```
-5. Open Null Mode from Applications — no further steps needed
+3. Open the DMG and drag **Null Mode** to Applications
+4. Open Null Mode from Applications. The first time you start a session, macOS asks for your admin password once: Null Mode needs it to block sites system-wide
 
 ### Option 2: Build from Source
 
 ```bash
-git clone https://github.com/gilbertsahumada/monk-mode.git
-cd monk-mode
+git clone https://github.com/gilbertsahumada/null-mode-mac.git
+cd null-mode-mac
 make reinstall   # builds DMG, copies to /Applications, strips quarantine, opens
 ```
 
@@ -70,21 +75,13 @@ open /Applications/NullMode.app
 make run         # runs .build/debug/NullMode
 ```
 
-The app opens a native macOS window:
+The window has a sidebar with **Sesión**, **Sitios**, **Progreso** and **Ajustes**:
 
-### Setup
+1. In **Sitios**, turn on preset sites (Instagram, Facebook, X, YouTube, TikTok, Reddit, LinkedIn) and/or add your own domains
+2. In **Sesión**, slide the duration ruler (or type hours and minutes)
+3. Press and hold the disc to start, then enter your admin password once
 
-1. Toggle preset sites (Instagram, Facebook, X, YouTube, TikTok, Reddit, LinkedIn) and/or add custom domains via the Enter-to-confirm chip input
-2. Set the duration (hours and minutes)
-3. Click **Execute Lockdown** and confirm
-4. Enter your admin password once — done
-
-### Active Block
-
-- Live 1-second countdown timer
-- ASCII progress bar
-- Blocked sites list
-- Expiry time display
+While a session runs you get a live countdown, a floating widget you can hide, and a menu bar item with the time left. **Progreso** shows your session history.
 
 ## How It Works
 
@@ -120,12 +117,9 @@ swift test
 
 # Create DMG
 ./scripts/build_dmg.sh
-
-# Build landing page
-cd web && yarn build
 ```
 
-Landing page: `https://gilbertsahumada.github.io/monk-mode/`
+The website ([nullmode.app](https://nullmode.app)) lives in the iPhone app repository, not here.
 
 Release instructions: see `RELEASE.md`.
 
@@ -161,9 +155,13 @@ This tool is **intentionally difficult to bypass**. The only way to stop it earl
 
 Use responsibly.
 
+## Support and feedback
+
+Something not working, or have an idea? Check [nullmode.app/support](https://nullmode.app/support/), write to [blck@live.cl](mailto:blck@live.cl), or [open an issue](https://github.com/gilbertsahumada/null-mode-mac/issues).
+
 ## Contributing
 
-Contributions are welcome! Open an issue or submit a PR.
+Contributions are welcome! Open an issue or submit a PR. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

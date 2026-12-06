@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-SelfControl is a native macOS SwiftUI app (Swift 5.9+, macOS 13+) that blocks websites for a set duration with no way to undo until the timer expires. It uses dual-layer blocking (DNS via `/etc/hosts` + firewall via macOS `pf`) and a background daemon that re-enforces blocks every 60 seconds. The app uses `NSAppleScript` for privilege escalation via the native macOS password dialog.
+Null Mode (formerly MonkMode / SelfControl) is a native macOS SwiftUI app (Swift 5.9+, macOS 13+) that blocks websites for a set duration with no way to undo until the timer expires. It uses dual-layer blocking (DNS via `/etc/hosts` + firewall via macOS `pf`) and a background daemon that re-enforces blocks every 60 seconds. The app uses `NSAppleScript` for privilege escalation via the native macOS password dialog.
 
 ## Build & Run
 
