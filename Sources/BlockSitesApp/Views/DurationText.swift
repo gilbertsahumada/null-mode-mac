@@ -28,4 +28,18 @@ enum TimeFormatterBridge {
     static func sites(_ count: Int) -> String {
         count == 1 ? "1 sitio" : "\(count) sitios"
     }
+
+    /// "1 app", "3 apps".
+    static func apps(_ count: Int) -> String {
+        count == 1 ? "1 app" : "\(count) apps"
+    }
+
+    /// "4 sitios y 2 apps", "4 sitios", "2 apps".
+    static func targets(sites: Int, apps: Int) -> String {
+        switch (sites, apps) {
+        case (_, 0): return self.sites(sites)
+        case (0, _): return self.apps(apps)
+        default: return "\(self.sites(sites)) y \(self.apps(apps))"
+        }
+    }
 }

@@ -12,6 +12,13 @@ class BlockViewModel: ObservableObject {
     @Published var hours: Int = 1
     @Published var minutes: Int = 0
 
+    /// Apps picked in "Apps", in the order they were added.
+    @Published var selectedApps: [BlockedApp] = []
+    /// Apps found on disk for the "Apps" pane (loaded lazily).
+    @Published var installedApps: [BlockedApp] = []
+    @Published var isScanningApps: Bool = false
+    @Published var appPickError: String?
+
     // MARK: - Active Block State
 
     @Published var isBlocking: Bool = false
@@ -53,8 +60,78 @@ class BlockViewModel: ObservableObject {
         TimeInterval(hours * 3600 + minutes * 60)
     }
 
+    /// The picked apps after the safety rules (never Finder, Null Mode
+    /// itself or system software), sorted by name.
+    var appsToBlock: [BlockedApp] {
+        AppBlockPolicy.sanitize(selectedApps, extraProtectedBundleIDs: InstalledApps.ownBundleIDs)
+    }
+
+    var hasAnythingToBlock: Bool {
+        !allSitesToBlock.isEmpty || !appsToBlock.isEmpty
+    }
+
     var canStartBlocking: Bool {
-        !allSitesToBlock.isEmpty && totalDurationSeconds > 0
+        hasAnythingToBlock && totalDurationSeconds > 0
+    }
+
+    // MARK: - Apps
+
+    func isAppSelected(_ app: BlockedApp) -> Bool {
+        selectedApps.contains { $0.id == app.id }
+    }
+
+    func setApp(_ app: BlockedApp, selected: Bool) {
+        if selected {
+            guard !isAppSelected(app) else { return }
+            selectedApps.append(app)
+        } else {
+            selectedApps.removeAll { $0.id == app.id }
+        }
+    }
+
+    /// Adds an app the user picked from disk. Returns false (and publishes
+    /// `appPickError`) for apps that may not be blocked.
+    @discardableResult
+    func addApp(at url: URL) -> Bool {
+        guard let app = InstalledApps.blockedApp(at: url) else {
+            appPickError = "No es una app válida: \(url.lastPathComponent)"
+            return false
+        }
+        switch AppBlockPolicy.rejection(bundleID: app.bundleID, path: app.path,
+                                        extraProtectedBundleIDs: InstalledApps.ownBundleIDs) {
+        case .nullMode?:
+            appPickError = "Null Mode no puede bloquearse a sí misma."
+            return false
+        case .system?:
+            appPickError = "\(app.name) es parte del sistema y no se puede bloquear."
+            return false
+        case .missingIdentity?:
+            appPickError = "No es una app válida: \(url.lastPathComponent)"
+            return false
+        case nil:
+            break
+        }
+        appPickError = nil
+        setApp(app, selected: true)
+        if !installedApps.contains(where: { $0.id == app.id }) {
+            installedApps = AppBlockPolicy.sanitize(installedApps + [app])
+        }
+        return true
+    }
+
+    /// Scans the application folders once (off the main thread).
+    func loadInstalledAppsIfNeeded() {
+        guard installedApps.isEmpty, !isScanningApps else { return }
+        isScanningApps = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let apps = InstalledApps.scan()
+            DispatchQueue.main.async {
+                // Keep apps added by hand that live outside the scanned folders.
+                let extra = self.selectedApps.filter { sel in !apps.contains { $0.id == sel.id } }
+                self.installedApps = AppBlockPolicy.sanitize(apps + extra)
+                self.isScanningApps = false
+            }
+        }
     }
 
     // MARK: - Custom Domain Input
@@ -121,6 +198,7 @@ class BlockViewModel: ObservableObject {
               let savedConfig = try? JSONDecoder().decode(BlockConfiguration.self, from: data) else {
             isBlocking = false
             config = nil
+            AppBlocker.shared.stop()
             needsRecoveryCleanup = detectStaleBlock()
             return
         }
@@ -130,10 +208,12 @@ class BlockViewModel: ObservableObject {
             isBlocking = true
             remainingSeconds = savedConfig.endTime.timeIntervalSince(Date())
             startCountdownTimer()
+            AppBlocker.shared.start(apps: savedConfig.apps, until: savedConfig.endTime)
         } else {
             // Config exists but is expired. Enforcer should have cleaned up — if not, offer recovery.
             isBlocking = false
             config = nil
+            AppBlocker.shared.stop()
             needsRecoveryCleanup = detectStaleBlock()
         }
     }
@@ -253,14 +333,15 @@ class BlockViewModel: ObservableObject {
 
     func startBlocking() {
         let sites = allSitesToBlock
-        guard !sites.isEmpty, totalDurationSeconds > 0 else { return }
+        let apps = appsToBlock
+        guard !sites.isEmpty || !apps.isEmpty, totalDurationSeconds > 0 else { return }
 
         isProcessing = true
         errorMessage = nil
 
         Task {
             do {
-                let script = try await buildBlockingScriptAsync(sites: sites, duration: totalDurationSeconds)
+                let script = try await buildBlockingScriptAsync(sites: sites, apps: apps, duration: totalDurationSeconds)
                 try PrivilegedExecutor.run(script)
 
                 await MainActor.run {
@@ -304,6 +385,8 @@ class BlockViewModel: ObservableObject {
                 self.remainingSeconds = 0
                 self.selectedSites = []
                 self.customDomains = []
+                self.selectedApps = []
+                AppBlocker.shared.stop()
                 self.pendingDomainInput = ""
                 self.pendingDomainError = nil
                 // Poll the hosts file for up to `postExpiryGraceSeconds` so the
@@ -318,11 +401,11 @@ class BlockViewModel: ObservableObject {
 
     // MARK: - Build Shell Script
 
-    private func buildBlockingScriptAsync(sites: [String], duration: TimeInterval) async throws -> String {
+    private func buildBlockingScriptAsync(sites: [String], apps: [BlockedApp], duration: TimeInterval) async throws -> String {
         let startTime = Date()
         let endTime = startTime.addingTimeInterval(duration)
 
-        let blockConfig = BlockConfiguration(sites: sites, startTime: startTime, endTime: endTime)
+        let blockConfig = BlockConfiguration(sites: sites, apps: apps, startTime: startTime, endTime: endTime)
         let configData = try JSONEncoder().encode(blockConfig)
         guard let configJSON = String(data: configData, encoding: .utf8) else {
             throw NSError(domain: "NullMode", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to encode config"])

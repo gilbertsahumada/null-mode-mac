@@ -36,9 +36,9 @@ struct SessionPane: View {
                 viewModel.startBlocking()
             }
         } message: {
-            let sites = viewModel.allSitesToBlock
+            let targets = TimeFormatterBridge.targets(sites: viewModel.allSitesToBlock.count, apps: viewModel.appsToBlock.count)
             let duration = TimeFormatter.formatDurationShort(viewModel.totalDurationSeconds)
-            Text("Bloquea \(TimeFormatterBridge.sites(sites.count)) durante \(duration). No se puede cancelar hasta que termine.")
+            Text("Bloquea \(targets) durante \(duration). No se puede cancelar hasta que termine.")
         }
     }
 
@@ -80,8 +80,8 @@ struct SessionPane: View {
     private var hint: some View {
         if viewModel.isProcessing {
             hintText("Empezando…")
-        } else if viewModel.allSitesToBlock.isEmpty {
-            hintText("Elige un sitio en Sitios")
+        } else if !viewModel.hasAnythingToBlock {
+            hintText("Elige un sitio o una app")
         } else if holding {
             hintText("Sigue manteniendo…")
         } else {
@@ -132,6 +132,9 @@ struct SessionPane: View {
             TimelineView(.everyMinute) { context in
                 HStack(spacing: 12) {
                     MetaLabel("globe", TimeFormatterBridge.sites(viewModel.allSitesToBlock.count))
+                    if !viewModel.appsToBlock.isEmpty {
+                        MetaLabel("square.grid.2x2", TimeFormatterBridge.apps(viewModel.appsToBlock.count))
+                    }
                     MetaLabel("clock", "Hasta \(TimeFormatterBridge.clock(context.date.addingTimeInterval(viewModel.totalDurationSeconds)))")
                     MetaLabel("lock", "Estricto")
                 }
@@ -191,9 +194,17 @@ struct SessionPane: View {
                 HStack(spacing: 12) {
                     MetaLabel("lock", "Estricto")
                     MetaLabel("clock", "Hasta \(viewModel.endTimeFormatted)")
-                    MetaLabel("globe", TimeFormatterBridge.sites(config.sites.count))
+                    if !config.sites.isEmpty {
+                        MetaLabel("globe", TimeFormatterBridge.sites(config.sites.count))
+                    }
+                    if !config.apps.isEmpty {
+                        MetaLabel("square.grid.2x2", TimeFormatterBridge.apps(config.apps.count))
+                    }
                 }
                 FlowLayout(spacing: 6, runSpacing: 6) {
+                    ForEach(config.apps) { app in
+                        AppPill(app: app)
+                    }
                     ForEach(config.sites, id: \.self) { site in
                         DomainPill(domain: site, emphasized: true)
                     }
