@@ -4,7 +4,7 @@
 
 <h1 align="center">Null Mode</h1>
 
-<p align="center">A native macOS app that blocks distracting websites for a set duration.<br/>Once started, there is <b>no way to undo</b> the blocking until the timer expires — perfect for focused work sessions.</p>
+<p align="center">A native macOS app that blocks distracting websites and apps for a set duration.<br/>Once started, there is <b>no way to undo</b> the blocking until the timer expires — perfect for focused work sessions.</p>
 
 <p align="center">
   <a href="https://nullmode.app"><b>nullmode.app</b></a> ·
@@ -25,6 +25,7 @@ There is also a Null Mode app for iPhone that blocks apps and websites with Scre
 - **Subdomain coverage** — Automatically blocks www, mobile, CDN, API, and platform-specific subdomains
 - **DNS-over-HTTPS protection** — Blocks known DoH providers to prevent browser bypass
 - **CIDR range blocking** — Blocks entire IP ranges for major platforms at the firewall level
+- **App blocking** — Pick installed apps (Slack, Discord, Steam…) in **Apps**; during a session they are closed the moment they open, including the ones already open when it starts, with a short notice saying until when they stay blocked. Finder, Null Mode itself and system apps can never be blocked
 - **Enforcer daemon** — Re-applies blocks every 60 seconds if you tamper with system files
 - **Redundant cleanup** — Secondary LaunchDaemon fires at exact endTime as safety net
 - **No sudo needed** — Uses the native macOS password dialog for privilege escalation
@@ -75,9 +76,10 @@ open /Applications/NullMode.app
 make run         # runs .build/debug/NullMode
 ```
 
-The window has a sidebar with **Sesión**, **Sitios**, **Progreso** and **Ajustes**:
+The window has a sidebar with **Sesión**, **Sitios**, **Apps**, **Progreso** and **Ajustes**:
 
 1. In **Sitios**, turn on preset sites (Instagram, Facebook, X, YouTube, TikTok, Reddit, LinkedIn) and/or add your own domains
+   In **Apps**, turn on the apps to block (or pick one with **Elegir otra…**). A session can block sites, apps, or both
 2. In **Sesión**, slide the duration ruler (or type hours and minutes)
 3. Press and hold the disc to start, then enter your admin password once
 
@@ -90,8 +92,9 @@ While a session runs you get a live countdown, a floating widget you can hide, a
 3. **DoH blocking**: blocks DNS-over-HTTPS providers so browsers can't route around the system resolver
 4. **Privilege escalation**: single `NSAppleScript` call with every interpolated value escaped via `ShellQuote` (POSIX + AppleScript layers)
 5. **Enforcer daemon**: LaunchDaemon that checks every 60 seconds and re-applies blocks if tampered with
-6. **Redundant cleanup**: secondary LaunchDaemon fires at exact `endTime` as a safety net
-7. **Auto-cleanup**: when timer expires, removes hosts entries, firewall rules, **disables pf**, config files, and unloads itself
+6. **App blocking**: the chosen apps (bundle id + `.app` path) are stored in the same root-owned `config.json` as the sites. The app closes them instantly via `NSWorkspace` launch notifications (polite quit, then force quit). The enforcer daemon, running as root, also sweeps the process table every 2 seconds and sends `SIGTERM`/`SIGKILL` to any process of a blocked app — helpers included, and even if the app was moved — so quitting Null Mode does not lift the block. Both sides apply `AppBlockPolicy`, which never matches Finder, Null Mode or software under `/System/Library` and `/System/Applications/Utilities`
+7. **Redundant cleanup**: secondary LaunchDaemon fires at exact `endTime` as a safety net
+8. **Auto-cleanup**: when timer expires, removes hosts entries, firewall rules, **disables pf**, config files, and unloads itself
 
 ## Architecture
 
@@ -100,9 +103,9 @@ historical; Swift module names are NullMode/NullModeCore/NullModeEnforcer):
 
 ```
 Sources/
-  BlockSitesCore/       # NullModeCore — Constants, ShellQuote, DomainValidator, HostsGenerator, PfConfCleaner, DaemonPlistBuilder
+  BlockSitesCore/       # NullModeCore — Constants, BlockedApp/AppBlockPolicy, ShellQuote, DomainValidator, HostsGenerator, PfConfCleaner, DaemonPlistBuilder
   BlockSitesApp/        # NullMode (SwiftUI app) — UI, view models, privileged executor
-  BlockSitesEnforcer/   # NullModeEnforcer (LaunchDaemon) — 60 s re-apply + cleanup
+  BlockSitesEnforcer/   # NullModeEnforcer (LaunchDaemon) — 60 s re-apply, app sweep + cleanup
 ```
 
 ## Development

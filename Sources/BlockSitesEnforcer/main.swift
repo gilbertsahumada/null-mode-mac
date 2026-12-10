@@ -161,6 +161,9 @@ if now < config.endTime {
     let state = loadState()
     let forceDNSFlush = !state.firstRunDone
     applyBlocks(config.sites, forceDNSFlush: forceDNSFlush)
+    // Blocked apps: keep sweeping for most of this 60 s launchd slot so a
+    // reopened app is closed within seconds, even if the app is not running.
+    AppEnforcer(apps: config.apps).run(until: config.endTime)
 } else {
     removeBlocks()
 }

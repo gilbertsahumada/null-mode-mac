@@ -84,6 +84,11 @@ enum FirewallManager {
 
     /// Async version that resolves IPs concurrently for better performance.
     static func generateFirewallDataAsync(for sites: [String]) async -> (rules: String, cacheData: Data?) {
+        // An apps-only session touches no network rules (not even DoH).
+        if sites.isEmpty {
+            let cache = IPCache(ips: [:], cidrs: nil, dohIPs: nil, lastUpdated: Date())
+            return ("# NullMode firewall rules\n", try? JSONEncoder().encode(cache))
+        }
         var domainIPs: [String: [String]] = [:]
         var domainCIDRs: [String: [String]] = [:]
 

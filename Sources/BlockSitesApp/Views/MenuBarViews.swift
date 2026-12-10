@@ -82,7 +82,8 @@ struct MenuBarPanel: View {
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.foreground)
                         HStack(spacing: 12) {
-                            MetaLabel("globe", TimeFormatterBridge.sites(viewModel.allSitesToBlock.count))
+                            MetaLabel("globe", TimeFormatterBridge.targets(sites: viewModel.allSitesToBlock.count,
+                                                                          apps: viewModel.appsToBlock.count))
                             MetaLabel("clock", TimeFormatterBridge.short(viewModel.hours * 60 + viewModel.minutes))
                         }
                     }
@@ -95,8 +96,8 @@ struct MenuBarPanel: View {
                                                       startPoint: .leading, endPoint: .trailing))
                 // Two domains and "+N"; one domain if two don't fit untruncated.
                 ViewThatFits(in: .horizontal) {
-                    pills(config.sites, shown: 2)
-                    pills(config.sites, shown: 1)
+                    pills(config.apps.map(\.name) + config.sites, shown: 2)
+                    pills(config.apps.map(\.name) + config.sites, shown: 1)
                 }
             }
 

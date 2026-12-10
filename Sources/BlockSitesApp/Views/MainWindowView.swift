@@ -1,13 +1,14 @@
 import SwiftUI
 
 enum SidebarTab: String, CaseIterable, Identifiable {
-    case session, sites, progress, settings
+    case session, sites, apps, progress, settings
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .session: return "Sesión"
         case .sites: return "Sitios"
+        case .apps: return "Apps"
         case .progress: return "Progreso"
         case .settings: return "Ajustes"
         }
@@ -46,6 +47,7 @@ struct MainWindowView: View {
         switch tab {
         case .session: SessionPane()
         case .sites: SitesPane()
+        case .apps: AppsPane()
         case .progress: ProgressPane()
         case .settings: SettingsPane()
         }
@@ -108,6 +110,8 @@ struct MainWindowView: View {
                 .frame(width: 16, height: 16)
         case .sites:
             Image(systemName: "globe").font(.system(size: 12, weight: .medium))
+        case .apps:
+            Image(systemName: "square.grid.2x2").font(.system(size: 11, weight: .medium))
         case .progress:
             Image(systemName: "chart.bar.fill").font(.system(size: 11, weight: .medium))
         case .settings:
@@ -120,7 +124,9 @@ struct MainWindowView: View {
             if viewModel.isBlocking {
                 MetaLabel("lock", "Hasta \(viewModel.endTimeFormatted)", color: Theme.mist)
             } else {
-                MetaLabel("globe", TimeFormatterBridge.sites(viewModel.allSitesToBlock.count), color: Theme.mist)
+                MetaLabel(viewModel.allSitesToBlock.isEmpty && !viewModel.appsToBlock.isEmpty ? "square.grid.2x2" : "globe",
+                          TimeFormatterBridge.targets(sites: viewModel.allSitesToBlock.count, apps: viewModel.appsToBlock.count),
+                          color: Theme.mist)
             }
         }
         .padding(.horizontal, 10)
